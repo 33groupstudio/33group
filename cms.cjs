@@ -11,9 +11,9 @@ const brandNames=Object.keys(defaults.brands);
 const originalLogos={OREN33:'oren.jpeg',REDONE55:'redone.webp',TOPCITY26:'topcity.jpg',MART333:'mart.jpg',LISBOA33:'lisboa.webp',COMEL33:'comel.webp',MANIS33:'manis.webp'};
 const staticLogos=new Set(Object.values(originalLogos).map(file=>'/assets/'+file));
 function normalizeContent(data){
- const migrated=JSON.parse(JSON.stringify(data));migrated.schemaVersion=2;migrated.socialLinks??=[];
+ const migrated=JSON.parse(JSON.stringify(data));migrated.schemaVersion=2;migrated.socialLinks??=[];migrated.announcement??={enabled:false,company:'',ms:'',en:'',zh:''};
  for(const lang of langs){migrated.group[lang].readProfile??=defaults.group[lang].readProfile;migrated.group[lang].footerText??=defaults.group[lang].footerText;migrated.group[lang].brandsTitle??=defaults.group[lang].brandsTitle;}
- Object.entries(migrated.brands).forEach(([id,b],index)=>{b.name??=id;b.logo??=b.photos?.[0]|| (originalLogos[id]?'/assets/'+originalLogos[id]:'');b.order??=(index+1)*10;b.visible??=true;b.photos??=[];b.website??='';});
+ Object.entries(migrated.brands).forEach(([id,b],index)=>{b.name??=id;b.logo??=b.photos?.[0]|| (originalLogos[id]?'/assets/'+originalLogos[id]:'');b.order??=(index+1)*10;b.visible??=true;b.photos??=[];b.website??='';b.isNew??=false;});
  return migrated;
 }
 const digest=value=>crypto.createHash('sha256').update(value).digest('hex');
@@ -63,11 +63,14 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
    if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||['__proto__','constructor','prototype','group'].includes(id))throw fail(400,'公司标识无效。');
    const b=data.brands[id];if(!b||typeof b.visible!=='boolean'||!Number.isInteger(b.order)||b.order<0||b.order>10000)throw fail(400,'请检查公司显示状态及排序，或刷新后台。');
    const name=text(b.name,80);if(names.has(name.toLocaleLowerCase()))throw fail(400,'公司名称不能重复。');names.add(name.toLocaleLowerCase());
-   const entry={name,visible:b.visible,order:b.order,logo:b.logo?image(b.logo,true):'',photos:[],website:link(b.website??content().brands[id]?.website??'',name)};
+   const entry={name,visible:b.visible,order:b.order,logo:b.logo?image(b.logo,true):'',photos:[],website:link(b.website??content().brands[id]?.website??'',name),isNew:Boolean(b.isNew??content().brands[id]?.isNew)};
    if(entry.visible&&!entry.logo)throw fail(400,name+' 尚未上传 Logo；请先上传或暂时隐藏。');
    for(const lang of langs){if(!entry.visible&&b[lang]==='')entry[lang]='';else{try{entry[lang]=text(b[lang],10000);}catch{throw fail(400,name+' 的三种语言介绍需填写完整；未准备好可先隐藏。');}}}
    if(!Array.isArray(b.photos)||b.photos.length>12)throw fail(400,'每间公司最多保留 12 张照片。');entry.photos=b.photos.map(photo=>image(photo));out.brands[id]=entry;
   }
+  const notice=data.announcement??content().announcement;const note=value=>{if(typeof value!=='string'||value.length>200)throw fail(400,'公告文字每种语言最多 200 个字符。');return value.trim();};
+  out.announcement={enabled:Boolean(notice?.enabled),company:Object.hasOwn(out.brands,notice?.company)?notice.company:'',ms:note(notice?.ms??''),en:note(notice?.en??''),zh:note(notice?.zh??'')};
+  if(out.announcement.enabled&&!langs.some(lang=>out.announcement[lang]))throw fail(400,'开启公告条前，请先填写公告文字。');
   return out;
  }
  function storeContent(data,old,{removed=[],restoreId=null}={}){

@@ -3,3 +3,4 @@
 .danger{border-color:#d07364;color:#ffc8be;background:#48251f}#delete-company{margin:8px 0 20px}#delete-company-dialog,#trash-dialog{background:#1a1d17;color:#f3f0e7;border:1px solid #725343;border-radius:12px;width:min(550px,92vw);padding:28px;max-height:85dvh;overflow:auto}#delete-company-dialog::backdrop,#trash-dialog::backdrop{background:#000b;backdrop-filter:blur(5px)}#delete-company-name{color:#f3f0e7;overflow-wrap:anywhere}#delete-company-error,#trash-error{color:#ffb1a8}.trash-entry{border-top:1px solid var(--line);padding:16px 0;display:flex;align-items:center;justify-content:space-between;gap:15px}.trash-entry p{margin:3px 0}.trash-entry strong{overflow-wrap:anywhere}
 
 #social-list input{width:100%;margin-bottom:4px}.social-name{display:flex;align-items:center;gap:8px;min-height:24px;margin:0 0 14px}
+#announcement-settings input:not([type=checkbox]),#announcement-settings select{width:100%;margin-bottom:10px}
