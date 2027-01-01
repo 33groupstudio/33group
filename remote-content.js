@@ -9,7 +9,6 @@
  function records(){return Object.entries(latest?.brands||{}).filter(([,b])=>b.visible!==false).sort(([a,x],[b,y])=>x.order-y.order||a.localeCompare(b));}
  function countLabels(){if(!latest)return;const count=records().length;for(const lang of ['ms','en','zh']){
   copy[lang].seven={ms:`${count} JENAMA · 1 KUMPULAN`,en:`${count} BRANDS · 1 GROUP`,zh:`${count} 个品牌 · 一个集团`}[lang];
-  copy[lang].brandsTitle={ms:`Kenali ${count} jenama kami.`,en:`Meet our ${count} brands.`,zh:`认识我们的 ${count} 个品牌。`}[lang];
   copy[lang].collection={ms:`${count} identiti.<br>Satu keluarga 33Group.`,en:`${count} identities.<br>One 33Group family.`,zh:`${count} 个品牌，<br>一个 33Group 大家庭。`}[lang];
  }}
  setLanguage=function(lang){countLabels();originalLanguage(lang);if(!latest)return;const count=records().length;const fact=document.querySelector('.facts strong');if(fact)fact.textContent=String(count).padStart(2,'0');const numeral=document.querySelector('.note-number');if(numeral)numeral.textContent=String(count).padStart(2,'0')+' ↗';const label=document.querySelector('.vision-index');if(label)label.textContent='33 / '+String(count).padStart(2,'0');};
