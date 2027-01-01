@@ -23,7 +23,7 @@ function createServer(options={}){
     let data=await fs.readFile(path.join(root,file));
     if(file==='index.html'){
       // Local editing tools are intentionally omitted from the public preview.
-      data=Buffer.from(data.toString('utf8').replace(/^.*<link[^>]+href="editor\.css"[^>]*>.*\r?\n/gm,'').replace(/^.*<script src="(?:file-save|editor)\.js"><\/script>.*\r?\n/gm,''));
+      data=Buffer.from(data.toString('utf8').replace('<body>','<body class="cms-loading">').replace(/^.*<link[^>]+href="editor\.css"[^>]*>.*\r?\n/gm,'').replace(/^.*<script src="(?:file-save|editor)\.js"><\/script>.*\r?\n/gm,''));
     }
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'");
     res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Content-Length':data.length,'Cache-Control':'no-cache'});

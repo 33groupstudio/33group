@@ -1,0 +1,35 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {createServer}=require('./server.cjs');
+const {normalizeContent}=require('./cms.cjs');
+test('legacy content gains metadata without losing translations and photos',()=>{
+ const old=structuredClone(require('./content-defaults.json'));old.brands.OREN33.ms='Owner edited text';old.brands.OREN33.photos=['/uploads/example.jpg'];const migrated=normalizeContent(old);
+ assert.equal(migrated.schemaVersion,2);assert.equal(migrated.brands.OREN33.ms,'Owner edited text');assert.equal(migrated.brands.OREN33.logo,'/uploads/example.jpg');assert.equal(migrated.brands.OREN33.visible,true);assert.equal(Object.keys(migrated.brands).length,7);assert.equal(old.schemaVersion,undefined);
+});
+test('companies can be added, hidden, renamed, sorted and persisted with separate logos and photos',async()=>{
+ const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'33group-companies-'));let server,base,cookie='',csrf='';
+ async function start(){server=createServer({dataDir,setupToken:'test-owner-token',secureCookies:false});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));base='http://127.0.0.1:'+server.address().port;}
+ async function request(url,{method='GET',data,raw,headers={}}={}){return fetch(base+url,{method,headers:{Origin:base,...(cookie?{Cookie:cookie}:{}),...(csrf?{'X-CSRF-Token':csrf}:{}),...(data?{'Content-Type':'application/json'}:{}),...headers},body:raw||(data?JSON.stringify(data):undefined)});}
+ async function get(){return (await request('/api/admin/content')).json();}
+ async function put(data){const response=await request('/api/admin/content',{method:'PUT',data});assert.equal(response.status,200,await response.clone().text());return response.json();}
+ try{
+  await start();let response=await request('/api/admin/setup',{method:'POST',headers:{'X-Setup-Token':'test-owner-token'},data:{username:'owner',password:'Testing123'}});cookie=response.headers.get('set-cookie').split(';')[0];csrf=(await response.json()).csrf;
+  let data=await get();assert.equal(data.schemaVersion,2);assert.equal(data.brands.OREN33.name,'OREN33');
+  const oldClient=structuredClone(data);delete oldClient.schemaVersion;assert.equal((await request('/api/admin/content',{method:'PUT',data:oldClient})).status,400);
+  data.brands.company_new={name:'New Company',logo:'',photos:[],ms:'',en:'',zh:'',order:5,visible:false};data=await put(data);
+  let publicData=await (await request('/api/content')).json();assert.equal(Object.keys(publicData.brands).length,7);assert.ok(!publicData.brands.company_new);assert.equal((await get()).brands.company_new.visible,false);
+  const incomplete=structuredClone(data);incomplete.brands.company_new.visible=true;assert.equal((await request('/api/admin/content',{method:'PUT',data:incomplete})).status,400);
+  response=await request('/api/admin/upload',{method:'POST',raw:fs.readFileSync(path.join(__dirname,'assets/group.png')),headers:{'Content-Type':'image/png'}});assert.equal(response.status,201);const photo=(await response.json()).url;
+  Object.assign(data.brands.company_new,{name:'新公司 & New',logo:photo,photos:[photo],ms:'Pengenalan syarikat',en:'Company introduction',zh:'新公司介绍',visible:true});data.brands.OREN33.visible=false;data=await put(data);
+  publicData=await (await request('/api/content')).json();assert.equal(Object.keys(publicData.brands)[0],'company_new');assert.equal(publicData.brands.company_new.logo,photo);assert.equal(publicData.brands.company_new.photos[0],photo);assert.ok(!publicData.brands.OREN33);
+  const duplicate=structuredClone(data);duplicate.brands.company_new.name='REDONE55';assert.equal((await request('/api/admin/content',{method:'PUT',data:duplicate})).status,400);
+  const missing=structuredClone(data);delete missing.brands.REDONE55;assert.equal((await request('/api/admin/content',{method:'PUT',data:missing})).status,409);
+  const external=structuredClone(data);external.brands.company_new.logo='https://other.example/logo.png';assert.equal((await request('/api/admin/content',{method:'PUT',data:external})).status,400);
+  data.brands.company_new.order=999;data.brands.OREN33.visible=true;data=await put(data);publicData=await (await request('/api/content')).json();assert.equal(Object.keys(publicData.brands).at(-1),'company_new');assert.equal(Object.keys(publicData.brands).length,8);
+  await new Promise(resolve=>server.close(resolve));await start();const reloaded=await get();assert.equal(reloaded.brands.company_new.name,'新公司 & New');assert.equal(reloaded.brands.company_new.logo,photo);assert.equal(reloaded.brands.OREN33.visible,true);
+  for(const company of Object.values(data.brands))company.visible=false;await put(data);publicData=await (await request('/api/content')).json();assert.equal(Object.keys(publicData.brands).length,0);assert.equal(Object.keys((await get()).brands).length,8);
+ }finally{if(server?.listening)await new Promise(resolve=>server.close(resolve));fs.rmSync(dataDir,{recursive:true,force:true});}
+});

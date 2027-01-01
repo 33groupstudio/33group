@@ -40,6 +40,6 @@ test('admin setup, authentication, upload, publication, conflicts, and persisten
   cookie='';csrf='';
   assert.equal((await request('/api/admin/login',{method:'POST',data:{username:'admin',password:'wrong'}})).status,401);
   response=await request('/api/admin/login',{method:'POST',data:{username:'admin',password:'Test1234'}});assert.equal(response.status,200);
-  const client=fs.readFileSync('remote-content.js','utf8');assert.ok(client.includes('escape(text)'));assert.ok(!fs.existsSync(path.join(__dirname,'uploads')));
+  assert.ok(!fs.existsSync(path.join(__dirname,'uploads')));
  }finally{if(server?.listening)await new Promise(resolve=>server.close(resolve));fs.rmSync(dataDir,{recursive:true,force:true});}
 });

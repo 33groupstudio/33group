@@ -8,6 +8,13 @@ const defaults=require('./content-defaults.json');
 const langs=['ms','en','zh'];
 const groupFields=Object.keys(defaults.group.ms);
 const brandNames=Object.keys(defaults.brands);
+const originalLogos={OREN33:'oren.jpeg',REDONE55:'redone.webp',TOPCITY26:'topcity.jpg',MART333:'mart.jpg',LISBOA33:'lisboa.webp',COMEL33:'comel.webp',MANIS33:'manis.webp'};
+const staticLogos=new Set(Object.values(originalLogos).map(file=>'/assets/'+file));
+function normalizeContent(data){
+ const migrated=JSON.parse(JSON.stringify(data));migrated.schemaVersion=2;
+ Object.entries(migrated.brands).forEach(([id,b],index)=>{b.name??=id;b.logo??=b.photos?.[0]|| (originalLogos[id]?'/assets/'+originalLogos[id]:'');b.order??=(index+1)*10;b.visible??=true;b.photos??=[];});
+ return migrated;
+}
 const digest=value=>crypto.createHash('sha256').update(value).digest('hex');
 const equal=(a,b)=>crypto.timingSafeEqual(Buffer.from(digest(a)),Buffer.from(digest(b)));
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -22,20 +29,32 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
  db.prepare('INSERT OR IGNORE INTO content VALUES(1,0,?)').run(JSON.stringify(defaults));
  const attempts=new Map();
  function adminExists(){return Boolean(db.prepare('SELECT username FROM admin LIMIT 1').get());}
- function content(){return JSON.parse(db.prepare('SELECT json FROM content WHERE id=1').get().json);}
+ function content(){return normalizeContent(JSON.parse(db.prepare('SELECT json FROM content WHERE id=1').get().json));}
  function session(req){const token=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('group_session='))?.slice(14);if(!token||!/^[a-f0-9]{64}$/.test(token))return null;return db.prepare('SELECT * FROM sessions WHERE hash=? AND expires>?').get(digest(token),Date.now());}
  function openSession(res){db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());const token=crypto.randomBytes(32).toString('hex'),csrf=crypto.randomBytes(32).toString('hex');db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token),csrf,Date.now()+8*3600000);res.setHeader('Set-Cookie',`group_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800${secureCookies?'; Secure':''}`);return csrf;}
  function origin(req){const expected=publicOrigin||`${secureCookies?'https':'http'}://${req.headers.host}`;if(req.headers.origin!==expected)throw fail(403,'页面来源不符，请从本站后台重新操作。');}
  function authorize(req,write=false){const s=session(req);if(!s)throw fail(401,'登录已过期，请重新登录。');if(write){origin(req);if(!equal(String(req.headers['x-csrf-token']||''),s.csrf))throw fail(403,'请求验证失败，请刷新后台。');}return s;}
  function throttle(req){const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',').pop().trim();const now=Date.now();for(const [key,value]of attempts)if(value.until<now)attempts.delete(key);for(const key of ['global',ip]){const item=attempts.get(key)||{count:0,until:now+15*60000};if(item.count>=(key==='global'?60:10))throw fail(429,'尝试次数过多，请 15 分钟后再试。');item.count++;attempts.set(key,item);}}
  async function read(req,max){const declared=Number(req.headers['content-length']);if(declared>max)throw fail(413,'内容过大。照片请小于 4 MB。');const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>max)throw fail(413,'内容过大。照片请小于 4 MB。');chunks.push(chunk);}return Buffer.concat(chunks);}
- async function json(req){if(!String(req.headers['content-type']).startsWith('application/json'))throw fail(415,'请使用 JSON 资料格式。');try{return JSON.parse((await read(req,512*1024)).toString('utf8'));}catch(e){if(e.status)throw e;throw fail(400,'资料格式错误。');}}
+ async function json(req){if(!String(req.headers['content-type']).startsWith('application/json'))throw fail(415,'请使用 JSON 资料格式。');try{return JSON.parse((await read(req,4*1024*1024)).toString('utf8'));}catch(e){if(e.status)throw e;throw fail(400,'资料格式错误。');}}
  function valid(data){
-  if(!data||data.version!==1||!Number.isSafeInteger(data.revision)||!data.group||!data.brands)throw fail(400,'网站资料格式错误。');
-  const out={version:1,revision:data.revision,updatedAt:null,group:{},brands:{}};
+  if(!data||data.version!==1||data.schemaVersion!==2||!Number.isSafeInteger(data.revision)||!data.group||!data.brands||Array.isArray(data.brands))throw fail(400,'后台资料格式已更新，请先导出未保存内容，再刷新后台。');
+  const ids=Object.keys(data.brands);if(ids.length>100)throw fail(400,'最多可管理 100 间公司。');
+  for(const id of Object.keys(content().brands))if(!Object.hasOwn(data.brands,id))throw fail(409,'现有公司资料不能移除；如需暂时不展示，请使用隐藏功能。');
+  const out={version:1,schemaVersion:2,revision:data.revision,updatedAt:null,group:{},brands:{}};
   const text=(value,max)=>{if(typeof value!=='string'||!value.trim()||value.length>max)throw fail(400,'请填写所有语言，且不要超过字数限制。');return value.trim();};
   for(const lang of langs){out.group[lang]={};for(const key of groupFields)out.group[lang][key]=text(data.group[lang]?.[key],10000);}
-  for(const name of brandNames){const b=data.brands[name];if(!b)throw fail(400,'缺少品牌介绍。');out.brands[name]={};for(const lang of langs)out.brands[name][lang]=text(b[lang],10000);if(!Array.isArray(b.photos)||b.photos.length>12)throw fail(400,'每个品牌最多保留 12 张照片。');out.brands[name].photos=b.photos.map(photo=>{if(typeof photo!=='string'||!/^\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(photo)||!fs.existsSync(path.join(dataDir,photo.slice(1))))throw fail(400,'照片不存在，请重新上传。');return photo;});}
+  const names=new Set();
+  function image(value,allowStatic=false){if(allowStatic&&staticLogos.has(value))return value;if(typeof value!=='string'||!/^\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(value)||!fs.existsSync(path.join(dataDir,value.slice(1))))throw fail(400,'图片不存在，请重新上传。');return value;}
+  for(const id of ids){
+   if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||['__proto__','constructor','prototype','group'].includes(id))throw fail(400,'公司标识无效。');
+   const b=data.brands[id];if(!b||typeof b.visible!=='boolean'||!Number.isInteger(b.order)||b.order<0||b.order>10000)throw fail(400,'请检查公司显示状态及排序，或刷新后台。');
+   const name=text(b.name,80);if(names.has(name.toLocaleLowerCase()))throw fail(400,'公司名称不能重复。');names.add(name.toLocaleLowerCase());
+   const entry={name,visible:b.visible,order:b.order,logo:b.logo?image(b.logo,true):'',photos:[]};
+   if(entry.visible&&!entry.logo)throw fail(400,name+' 尚未上传 Logo；请先上传或暂时隐藏。');
+   for(const lang of langs){if(!entry.visible&&b[lang]==='')entry[lang]='';else{try{entry[lang]=text(b[lang],10000);}catch{throw fail(400,name+' 的三种语言介绍需填写完整；未准备好可先隐藏。');}}}
+   if(!Array.isArray(b.photos)||b.photos.length>12)throw fail(400,'每间公司最多保留 12 张照片。');entry.photos=b.photos.map(photo=>image(photo));out.brands[id]=entry;
+  }
   return out;
  }
  function send(res,status,data){const body=JSON.stringify(data);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(body);}
@@ -46,7 +65,7 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
    const file=path.join(dataDir,pathname.slice(1));if(!fs.existsSync(file))throw fail(404,'图片不存在。');const ext=path.extname(file);const data=fs.readFileSync(file);res.writeHead(200,{'Content-Type':{'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[ext],'Content-Length':data.length,'Cache-Control':'public, max-age=31536000, immutable'});res.end(req.method==='HEAD'?undefined:data);return true;
   }
   if(!pathname.startsWith('/api/'))return false;
-  if(pathname==='/api/content'&&req.method==='GET'){send(res,200,content());return true;}
+  if(pathname==='/api/content'&&req.method==='GET'){const data=content();data.brands=Object.fromEntries(Object.entries(data.brands).filter(([,b])=>b.visible).sort(([a,x],[b,y])=>x.order-y.order||a.localeCompare(b)));send(res,200,data);return true;}
   if(pathname==='/api/admin/session'&&req.method==='GET'){const s=session(req);send(res,200,{authenticated:Boolean(s),needsSetup:!adminExists(),setupAvailable:Boolean(setupToken),csrf:s?.csrf||null});return true;}
   if((pathname==='/api/admin/setup'||pathname==='/api/admin/login')&&req.method==='POST'){
    origin(req);throttle(req);const input=await json(req);const username=typeof input.username==='string'?input.username.trim():'';const password=typeof input.password==='string'?input.password:'';
@@ -78,4 +97,4 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
  }
  return {handle,close(){db.close()},defaults};
 }
-module.exports={createCMS};
+module.exports={createCMS,normalizeContent};

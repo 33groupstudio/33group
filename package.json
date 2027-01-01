@@ -5,7 +5,7 @@
   "description": "33Group multilingual corporate website",
   "scripts": {
     "start": "node server.cjs",
-    "test": "node --test server.test.cjs cms.test.cjs"
+    "test": "node --test server.test.cjs cms.test.cjs companies.test.cjs public-content.test.cjs"
   },
   "engines": {
     "node": "24.x"
