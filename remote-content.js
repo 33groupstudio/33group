@@ -35,11 +35,12 @@
   if(!records().length){const empty=document.createElement('p');empty.dataset.t='emptyCompanies';grid.append(empty);}
   const note=document.createElement('div');note.className='collection-note';const number=document.createElement('span');number.className='note-number';const text=document.createElement('p');text.dataset.t='collection';note.append(number,text);grid.append(note);
  }
+ function renderSocial(){const box=document.querySelector('#social-links');if(!box)return;box.replaceChildren();for(const address of latest.socialLinks||[]){const platform=socialPlatforms(address);if(!platform)continue;const item=document.createElement('a');item.href=address;item.target='_blank';item.rel='noopener noreferrer';item.title=platform.name;item.setAttribute('aria-label',platform.name);item.innerHTML=platform.icon;box.append(item);}}
  async function refresh(){try{
   const response=await fetch('/api/content',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Content unavailable');const data=await response.json();if(latest&&latest.revision===data.revision)return;latest=data;
   for(const lang of ['ms','en','zh']){for(const [key,text]of Object.entries(data.group[lang])){let value=text.replaceAll('{companyCount}',String(records().length));if(key==='heroDescription'&&text===initialHero[lang])value={ms:'Kenali identiti kumpulan kami dan keluarga jenama 33Group.',en:'Meet our group identity and the 33Group family of brands.',zh:'认识 33Group 集团与我们的品牌大家庭。'}[lang];copy[lang][key]=escape(value);}}
   for(const [id,company]of records())brandProfiles[id]={ms:company.ms,en:company.en,zh:company.zh};
-  const dialog=document.querySelector('#brand-dialog');if(dialog.open&&!latest.brands[dialog.dataset.companyId])dialog.close();rebuild();setLanguage(document.querySelector('#language').value);document.body.classList.remove('cms-loading');
+  const dialog=document.querySelector('#brand-dialog');if(dialog.open&&!latest.brands[dialog.dataset.companyId])dialog.close();rebuild();renderSocial();setLanguage(document.querySelector('#language').value);document.body.classList.remove('cms-loading');
  }catch{if(!latest){document.querySelector('#brand-grid').replaceChildren();document.querySelector('.brand-strip').replaceChildren();const message=document.createElement('p');message.textContent='公司资料暂时无法加载，请刷新重试。 / Brand information is temporarily unavailable.';document.querySelector('#brand-grid').append(message);document.body.classList.remove('cms-loading');}}}
  refresh();window.addEventListener('focus',refresh);
 })();

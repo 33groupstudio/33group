@@ -3,7 +3,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {createCMS}=require('./cms.cjs');
 const root=__dirname;
-const publicFiles=new Set(['index.html','style.css','layout.css','app.js','brand-profiles.js','site-content.js','remote-content.js','admin.html','admin.css','admin.js']);
+const publicFiles=new Set(['index.html','style.css','layout.css','app.js','social.js','brand-profiles.js','site-content.js','remote-content.js','admin.html','admin.css','admin.js']);
 const publicAssets=new Set(['group.png','oren.jpeg','oren.webp','redone.webp','topcity.jpg','mart.jpg','lisboa.webp','comel.webp','manis.webp']);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
 function createServer(options={}){

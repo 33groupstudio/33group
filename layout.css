@@ -59,6 +59,16 @@ html[lang='zh-Hans'] h2{line-height:1.4}
 @media(max-width:900px){.brand-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.collection-note{grid-column:auto}}
 @media(max-width:600px){.header{height:auto}.hero{grid-template-columns:1fr;min-height:0}.hero-content{padding-top:30px}.hero h1{margin-top:8px}.hero-description{font-size:15px}.hero-art{height:260px}.logo-plaque{max-width:270px;padding:18px 12px;border-radius:18px}.brand-strip{display:none}.brand-grid{gap:12px}.brand-card{padding:0;border-radius:12px}.brand-info{padding:12px 10px 10px}.brand-info h3{font-size:15px}.brand-excerpt{display:none}.card-read{width:calc(100% - 16px);margin:auto 8px 8px;font-size:12px;gap:6px}.collection-note{padding:16px}.collection-note .note-number{font-size:48px}.collection-note p{font-size:14px}}
 
+/* Polish: readability, keyboard focus, less decoration */
+h1,h2{text-wrap:balance}
+.section{scroll-margin-top:80px}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.hero-bottom{font-size:12px}
+.hero-bottom>span:first-child,.hero-bottom .line,.button>span[aria-hidden],.vision-symbol,.vision-index{display:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}.brand-card:hover{transform:none}}
+
+.social-links{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}.social-links:empty{display:none}.social-links a{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;color:var(--text)}.social-links a:hover{color:var(--accent);border-color:var(--accent)}
+
 /* White theme */
 :root[data-theme='light']{color-scheme:light;--bg:#fff;--surface:#fff;--text:#1c1c19;--muted:#5f6058;--accent:#ff9b43;--line:#e6e4dd}
 :root[data-theme='light'] .header{background:#fffffff5}
@@ -81,3 +91,4 @@ html[lang='zh-Hans'] h2{line-height:1.4}
 .header-tools{display:flex;align-items:center;gap:10px}
 .theme-toggle{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--text);font-size:17px;line-height:1;cursor:pointer}
 @media(max-width:600px){.theme-toggle{width:32px;height:32px;font-size:15px}}
+@media(min-width:601px) and (max-width:760px){.header nav{gap:10px;font-size:12px;white-space:nowrap;margin-left:12px}.header .language select{max-width:84px}}
