@@ -1,7 +1,7 @@
 (() => {
  const $=selector=>document.querySelector(selector);
  const languages={ms:'Bahasa Melayu · 马来文',en:'English · 英文',zh:'华文 · 中文'};
- const fields={readProfile:'品牌介绍按钮文字（所有公司）',heroTitle:'首页大标题',heroDescription:'首页简介',aboutTitle:'集团介绍标题',aboutCopy:'集团介绍内容',visionTitle:'愿景标题',visionCopy:'愿景内容',tagline:'页脚标语'};
+ const fields={footerText:'页脚底部文字（显示在 © 年份后面）',readProfile:'品牌介绍按钮文字（所有公司）',heroTitle:'首页大标题',heroDescription:'首页简介',aboutTitle:'集团介绍标题',aboutCopy:'集团介绍内容',visionTitle:'愿景标题',visionCopy:'愿景内容',tagline:'页脚标语'};
  let csrf='',draft=null,active='group',dirty=false,busy=false,needsSetup=false;
  let savedCompanyNames={},deletionConfirmations={},pendingDeleted={};
  function clearDeletions(){savedCompanyNames=Object.fromEntries(Object.entries(draft.brands).map(([id,b])=>[id,b.name]));deletionConfirmations={};pendingDeleted={};$('#undo-delete').hidden=true;}

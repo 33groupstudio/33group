@@ -11,7 +11,8 @@
       "visionTitle": "Kepercayaan Anda,\nKeutamaan Kami.",
       "visionCopy": "Satu ruang untuk mengenali 33Group dengan lebih dekat — merentasi identiti jenama dan bahasa.",
       "tagline": "Pelbagai identiti. Satu 33Group.",
-      "readProfile": "Kenali Jenama"
+      "readProfile": "Kenali Jenama",
+      "footerText": "33Group."
     },
     "en": {
       "heroTitle": "Distinct identities.\nOne 33Group.",
@@ -21,7 +22,8 @@
       "visionTitle": "Your trust.\nOur priority.",
       "visionCopy": "A place to get to know 33Group — across brand identities and languages.",
       "tagline": "Distinct identities. One 33Group.",
-      "readProfile": "About the Brand"
+      "readProfile": "About the Brand",
+      "footerText": "33Group."
     },
     "zh": {
       "heroTitle": "不同品牌，各具个性。\n共同组成 33Group。",
@@ -31,7 +33,8 @@
       "visionTitle": "您的信任，\n我们的优先。",
       "visionCopy": "通过不同的品牌形象与语言，在这里进一步认识 33Group。",
       "tagline": "不同品牌，各具个性。共同组成 33Group。",
-      "readProfile": "了解品牌"
+      "readProfile": "了解品牌",
+      "footerText": "33Group."
     }
   },
   "brands": {
