@@ -15,6 +15,4 @@ const dialog=document.querySelector('#brand-dialog');document.querySelector('.cl
 function renderBrandProfile(name){
   const lang=document.querySelector('#language').value;
   if(brandProfiles[name])document.querySelector('[data-t="detailCopy"]').textContent=brandProfiles[name][lang];
-  const notes={ms:'Draf profil visual. Sejarah, entiti berdaftar dan maklumat korporat belum disahkan.',en:'Visual profile draft. History, registered entity and corporate information remain unverified.',zh:'视觉形象介绍草稿。品牌历史、注册主体与公司资料尚待核实。'};
-  document.querySelector('[data-t="detailNote"]').textContent=notes[lang];
 }
