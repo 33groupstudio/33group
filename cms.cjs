@@ -25,7 +25,8 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
  CREATE TABLE IF NOT EXISTS admin(username TEXT PRIMARY KEY,salt TEXT NOT NULL,password_hash TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,csrf TEXT NOT NULL,expires INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS content(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL,json TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS history(revision INTEGER PRIMARY KEY,json TEXT NOT NULL,created TEXT NOT NULL);`);
+ CREATE TABLE IF NOT EXISTS history(revision INTEGER PRIMARY KEY,json TEXT NOT NULL,created TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS company_trash(id TEXT PRIMARY KEY,json TEXT NOT NULL,deleted_at TEXT NOT NULL);`);
  db.prepare('INSERT OR IGNORE INTO content VALUES(1,0,?)').run(JSON.stringify(defaults));
  const attempts=new Map();
  function adminExists(){return Boolean(db.prepare('SELECT username FROM admin LIMIT 1').get());}
@@ -40,7 +41,7 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
  function valid(data){
   if(!data||data.version!==1||data.schemaVersion!==2||!Number.isSafeInteger(data.revision)||!data.group||!data.brands||Array.isArray(data.brands))throw fail(400,'后台资料格式已更新，请先导出未保存内容，再刷新后台。');
   const ids=Object.keys(data.brands);if(ids.length>100)throw fail(400,'最多可管理 100 间公司。');
-  for(const id of Object.keys(content().brands))if(!Object.hasOwn(data.brands,id))throw fail(409,'现有公司资料不能移除；如需暂时不展示，请使用隐藏功能。');
+  for(const [id,company]of Object.entries(content().brands))if(!Object.hasOwn(data.brands,id)&&data.deletionConfirmations?.[id]!==company.name)throw fail(409,'删除公司需要单独确认，请使用「删除公司」按钮。');
   const out={version:1,schemaVersion:2,revision:data.revision,updatedAt:null,group:{},brands:{}};
   const text=(value,max)=>{if(typeof value!=='string'||!value.trim()||value.length>max)throw fail(400,'请填写所有语言，且不要超过字数限制。');return value.trim();};
   for(const lang of langs){out.group[lang]={};for(const key of groupFields)out.group[lang][key]=text(data.group[lang]?.[key],10000);}
@@ -56,6 +57,16 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
    if(!Array.isArray(b.photos)||b.photos.length>12)throw fail(400,'每间公司最多保留 12 张照片。');entry.photos=b.photos.map(photo=>image(photo));out.brands[id]=entry;
   }
   return out;
+ }
+ function storeContent(data,old,{removed=[],restoreId=null}={}){
+  data.revision=old.revision+1;data.updatedAt=new Date().toISOString();
+  db.exec('BEGIN IMMEDIATE');try{
+   db.prepare('INSERT OR REPLACE INTO history VALUES(?,?,?)').run(old.revision,JSON.stringify(old),data.updatedAt);
+   for(const id of removed)db.prepare('INSERT OR REPLACE INTO company_trash VALUES(?,?,?)').run(id,JSON.stringify(old.brands[id]),data.updatedAt);
+   if(restoreId)db.prepare('DELETE FROM company_trash WHERE id=?').run(restoreId);
+   db.prepare('UPDATE content SET revision=?,json=? WHERE id=1').run(data.revision,JSON.stringify(data));
+   db.exec('DELETE FROM history WHERE revision NOT IN (SELECT revision FROM history ORDER BY revision DESC LIMIT 20)');db.exec('COMMIT');
+  }catch(e){db.exec('ROLLBACK');throw e;}return data;
  }
  function send(res,status,data){const body=JSON.stringify(data);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(body);}
  async function handle(req,res,pathname){
@@ -81,9 +92,15 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
   }
   if(pathname==='/api/admin/logout'&&req.method==='POST'){const s=authorize(req,true);db.prepare('DELETE FROM sessions WHERE hash=?').run(s.hash);res.setHeader('Set-Cookie',`group_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secureCookies?'; Secure':''}`);send(res,200,{ok:true});return true;}
   if(pathname==='/api/admin/content'&&req.method==='GET'){authorize(req);send(res,200,content());return true;}
+  if(pathname==='/api/admin/trash'&&req.method==='GET'){authorize(req);const companies=db.prepare('SELECT id,json,deleted_at FROM company_trash ORDER BY deleted_at DESC,id').all().map(row=>({id:row.id,name:JSON.parse(row.json).name,deletedAt:row.deleted_at}));send(res,200,{companies});return true;}
+  if(pathname==='/api/admin/companies/restore'&&req.method==='POST'){
+   authorize(req,true);const input=await json(req);const old=content();if(input.revision!==old.revision)throw fail(409,'资料已更新，请重新载入后台后再恢复。');
+   if(typeof input.id!=='string')throw fail(400,'公司标识无效。');const record=db.prepare('SELECT json FROM company_trash WHERE id=?').get(input.id);if(!record)throw fail(404,'回收站内没有这间公司。');
+   if(Object.hasOwn(old.brands,input.id))throw fail(409,'这间公司已经存在。');const company=JSON.parse(record.json);if(Object.values(old.brands).some(b=>b.name.toLocaleLowerCase()===company.name.toLocaleLowerCase()))throw fail(409,'同名公司已存在，请先修改现有公司的名称再恢复。');
+   const draft=JSON.parse(JSON.stringify(old));draft.brands[input.id]={...company,visible:false};const data=valid(draft);storeContent(data,old,{restoreId:input.id});send(res,200,data);return true;
+  }
   if(pathname==='/api/admin/content'&&req.method==='PUT'){
-   authorize(req,true);const data=valid(await json(req));const old=content();if(data.revision!==old.revision)throw fail(409,'资料已被另一个页面更新。请先导出备份，再重新载入最新资料。');data.revision++;data.updatedAt=new Date().toISOString();
-   db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT OR REPLACE INTO history VALUES(?,?,?)').run(old.revision,JSON.stringify(old),new Date().toISOString());db.prepare('UPDATE content SET revision=?,json=? WHERE id=1').run(data.revision,JSON.stringify(data));db.exec('DELETE FROM history WHERE revision NOT IN (SELECT revision FROM history ORDER BY revision DESC LIMIT 20)');db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}send(res,200,data);return true;
+   authorize(req,true);const data=valid(await json(req));const old=content();if(data.revision!==old.revision)throw fail(409,'资料已被另一个页面更新。请先导出备份，再重新载入最新资料。');const removed=Object.keys(old.brands).filter(id=>!Object.hasOwn(data.brands,id));storeContent(data,old,{removed});send(res,200,data);return true;
   }
   if(pathname==='/api/admin/upload'&&req.method==='POST'){
    authorize(req,true);const data=await read(req,4*1024*1024);let ext;

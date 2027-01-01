@@ -30,6 +30,16 @@ test('companies can be added, hidden, renamed, sorted and persisted with separat
   const external=structuredClone(data);external.brands.company_new.logo='https://other.example/logo.png';assert.equal((await request('/api/admin/content',{method:'PUT',data:external})).status,400);
   data.brands.company_new.order=999;data.brands.OREN33.visible=true;data=await put(data);publicData=await (await request('/api/content')).json();assert.equal(Object.keys(publicData.brands).at(-1),'company_new');assert.equal(Object.keys(publicData.brands).length,8);
   await new Promise(resolve=>server.close(resolve));await start();const reloaded=await get();assert.equal(reloaded.brands.company_new.name,'新公司 & New');assert.equal(reloaded.brands.company_new.logo,photo);assert.equal(reloaded.brands.OREN33.visible,true);
+  const beforeDelete=structuredClone(data);const deletion=structuredClone(data);delete deletion.brands.company_new;deletion.deletionConfirmations={company_new:'Wrong name'};assert.equal((await request('/api/admin/content',{method:'PUT',data:deletion})).status,409);
+  deletion.deletionConfirmations.company_new='新公司 & New';data=await put(deletion);assert.ok(!(await get()).brands.company_new);assert.ok(!(await (await request('/api/content')).json()).brands.company_new);
+  assert.equal((await request('/api/admin/trash',{headers:{Cookie:''}})).status,401);
+  let trash=await (await request('/api/admin/trash')).json();assert.equal(trash.companies.length,1);assert.equal(trash.companies[0].id,'company_new');assert.equal(trash.companies[0].name,'新公司 & New');
+  assert.equal((await request('/api/admin/companies/restore',{method:'POST',data:{id:'company_new',revision:beforeDelete.revision}})).status,409);
+  assert.equal((await request('/api/admin/companies/restore',{method:'POST',data:{id:'company_new',revision:data.revision},headers:{'X-CSRF-Token':'wrong'}})).status,403);
+  await new Promise(resolve=>server.close(resolve));await start();assert.equal((await (await request('/api/admin/trash')).json()).companies.length,1);
+  response=await request('/api/admin/companies/restore',{method:'POST',data:{id:'company_new',revision:data.revision}});assert.equal(response.status,200);data=await response.json();assert.equal(data.brands.company_new.visible,false);assert.equal(data.brands.company_new.logo,photo);assert.equal(data.brands.company_new.zh,'新公司介绍');assert.equal(data.brands.company_new.order,999);assert.equal((await (await request('/api/admin/trash')).json()).companies.length,0);assert.ok(!(await (await request('/api/content')).json()).brands.company_new);
+  assert.equal((await request('/api/admin/companies/restore',{method:'POST',data:{id:'company_new',revision:data.revision}})).status,404);
+  data.brands.company_new.visible=true;data=await put(data);assert.equal(Object.keys((await (await request('/api/content')).json()).brands).length,8);
   for(const company of Object.values(data.brands))company.visible=false;await put(data);publicData=await (await request('/api/content')).json();assert.equal(Object.keys(publicData.brands).length,0);assert.equal(Object.keys((await get()).brands).length,8);
  }finally{if(server?.listening)await new Promise(resolve=>server.close(resolve));fs.rmSync(dataDir,{recursive:true,force:true});}
 });
