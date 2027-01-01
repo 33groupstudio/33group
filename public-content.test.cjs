@@ -12,7 +12,7 @@ test('public company cards, counts, renamed dialog and visibility follow CMS con
  const context=vm.createContext({document,window,location:{protocol:'https:'},AbortSignal,fetch:async()=>({ok:true,json:async()=>data}),copy:{ms:{heroDescription:'Intro'},en:{heroDescription:'Intro'},zh:{heroDescription:'Intro'}},brandProfiles:{},setLanguage(){},renderBrandProfile(){}});
  vm.runInContext(fs.readFileSync('remote-content.js','utf8'),context);await new Promise(resolve=>setImmediate(resolve));
  let cards=map.get('#brand-grid').children.filter(el=>el.className==='brand-card');assert.equal(cards.length,1);assert.equal(cards[0].dataset.name,'new_id');assert.equal(map.get('.brand-strip').children[0].textContent,'New <Company>');assert.equal(map.get('.facts strong').textContent,'01');
- cards[0].click();assert.equal(map.get('#dialog-title').textContent,'New <Company>');assert.equal(map.get('#dialog-image').src,'/uploads/logo.png');assert.ok(map.get('#brand-dialog').open);
+ const action=cards[0].children.find(el=>el.className==='card-read');assert.equal(action.tag,'button');action.click();assert.equal(map.get('#dialog-title').textContent,'New <Company>');assert.equal(map.get('#dialog-image').src,'/uploads/logo.png');assert.ok(map.get('#brand-dialog').open);
  vm.runInContext("setLanguage('zh')",context);assert.equal(map.get('#dialog-title').textContent,'New <Company>');
  data={...data,revision:2,brands:{}};await window.focus();assert.equal(map.get('#brand-dialog').open,false);cards=map.get('#brand-grid').children.filter(el=>el.className==='brand-card');assert.equal(cards.length,0);assert.equal(map.get('.facts strong').textContent,'00');assert.equal(map.get('.brand-strip').children.length,0);
 });
