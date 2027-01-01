@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.railway/
+*.log
+site-content.backup.js
+33group-content-backup*.json
+data/
