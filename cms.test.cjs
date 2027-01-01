@@ -13,11 +13,12 @@ test('admin setup, authentication, upload, publication, conflicts, and persisten
   await start();
   assert.equal((await request('/admin')).status,200);
   assert.equal((await request('/api/admin/content')).status,401);
-  let response=await request('/api/admin/setup',{method:'POST',data:{username:'admin',password:'long test password'},headers:{'X-Setup-Token':'wrong'}});assert.equal(response.status,403);
-  response=await request('/api/admin/setup',{method:'POST',data:{username:'admin',password:'long test password'},headers:{'X-Setup-Token':'test-setup-token'}});assert.equal(response.status,200);cookie=response.headers.get('set-cookie').split(';')[0];csrf=(await response.json()).csrf;
+  let response=await request('/api/admin/setup',{method:'POST',data:{username:'admin',password:'Test1234'},headers:{'X-Setup-Token':'wrong'}});assert.equal(response.status,403);
+  for(const password of ['1234567','1234567890123'])assert.equal((await request('/api/admin/setup',{method:'POST',data:{username:'admin',password},headers:{'X-Setup-Token':'test-setup-token'}})).status,400);
+  response=await request('/api/admin/setup',{method:'POST',data:{username:'admin',password:'Test1234'},headers:{'X-Setup-Token':'test-setup-token'}});assert.equal(response.status,200);cookie=response.headers.get('set-cookie').split(';')[0];csrf=(await response.json()).csrf;
   assert.ok(response.headers.get('set-cookie').includes('HttpOnly'));
   assert.equal((await request('/api/admin/session')).status,200);
-  assert.equal((await request('/api/admin/setup',{method:'POST',data:{username:'admin',password:'long test password'},headers:{'X-Setup-Token':'test-setup-token'}})).status,409);
+  assert.equal((await request('/api/admin/setup',{method:'POST',data:{username:'admin',password:'Test1234'},headers:{'X-Setup-Token':'test-setup-token'}})).status,409);
   const data=await (await request('/api/admin/content')).json();
   assert.equal((await request('/api/admin/content',{method:'PUT',data,headers:{'X-CSRF-Token':'wrong'}})).status,403);
   assert.equal((await request('/api/admin/content',{method:'PUT',data,headers:{Origin:'https://evil.example'}})).status,403);
@@ -38,7 +39,7 @@ test('admin setup, authentication, upload, publication, conflicts, and persisten
   assert.equal((await request('/api/admin/content')).status,401);
   cookie='';csrf='';
   assert.equal((await request('/api/admin/login',{method:'POST',data:{username:'admin',password:'wrong'}})).status,401);
-  response=await request('/api/admin/login',{method:'POST',data:{username:'admin',password:'long test password'}});assert.equal(response.status,200);
+  response=await request('/api/admin/login',{method:'POST',data:{username:'admin',password:'Test1234'}});assert.equal(response.status,200);
   const client=fs.readFileSync('remote-content.js','utf8');assert.ok(client.includes('escape(text)'));assert.ok(!fs.existsSync(path.join(__dirname,'uploads')));
  }finally{if(server?.listening)await new Promise(resolve=>server.close(resolve));fs.rmSync(dataDir,{recursive:true,force:true});}
 });

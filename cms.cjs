@@ -53,7 +53,7 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
    if(pathname.endsWith('setup')){
     if(adminExists())throw fail(409,'管理员已经建立，请直接登录。');
     if(!setupToken||!equal(String(req.headers['x-setup-token']||''),setupToken))throw fail(403,'设置链接无效，请使用管理员首次设置链接。');
-    if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)||password.length<12||password.length>128)throw fail(400,'账号需 3–32 个英文字母或数字；密码需 12–128 个字符。');
+    if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)||password.length<8||password.length>12)throw fail(400,'账号需 3–32 个英文字母或数字；密码需 8–12 个字符。');
     const salt=crypto.randomBytes(16).toString('hex');const hash=await scrypt(password,salt,64);if(adminExists())throw fail(409,'管理员已经建立。');db.prepare('INSERT INTO admin VALUES(?,?,?)').run(username,salt,hash.toString('hex'));
    }else{
     if(password.length>128)throw fail(401,'账号或密码不正确。');const user=db.prepare('SELECT * FROM admin WHERE username=?').get(username);const hash=await scrypt(password,user?.salt||'invalid-account',64);if(!user||!crypto.timingSafeEqual(hash,Buffer.from(user.password_hash,'hex')))throw fail(401,'账号或密码不正确。');
