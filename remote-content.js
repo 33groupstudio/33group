@@ -5,6 +5,7 @@
  const escape=value=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\n/g,'<br>');
  const originalLanguage=setLanguage,originalProfile=renderBrandProfile;
  copy.ms.emptyCompanies='Maklumat jenama akan dikemas kini.';copy.en.emptyCompanies='Brand information will be updated here.';copy.zh.emptyCompanies='公司资料将陆续更新。';
+ copy.ms.visitSite='Lawati Laman Web';copy.en.visitSite='Visit Website';copy.zh.visitSite='进入公司网站';
  function records(){return Object.entries(latest?.brands||{}).filter(([,b])=>b.visible!==false).sort(([a,x],[b,y])=>x.order-y.order||a.localeCompare(b));}
  function countLabels(){if(!latest)return;const count=records().length;for(const lang of ['ms','en','zh']){
   copy[lang].seven={ms:`${count} JENAMA · 1 KUMPULAN`,en:`${count} BRANDS · 1 GROUP`,zh:`${count} 个品牌 · 一个集团`}[lang];
@@ -28,6 +29,7 @@
    const picture=document.createElement('div');picture.className='brand-image';picture.style.setProperty('--brand-bg','#29271f');const image=document.createElement('img');image.src=company.logo;image.alt=company.name;image.loading='lazy';picture.append(image);
    const info=document.createElement('div');info.className='brand-info';const headingGroup=document.createElement('div');const small=document.createElement('small');const profile=document.createElement('span');profile.dataset.t='brandProfile';small.append(profile,document.createTextNode(' / '+String(index+1).padStart(2,'0')));const heading=document.createElement('h3');heading.textContent=company.name;headingGroup.append(small,heading);const arrow=document.createElement('span');arrow.className='arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';info.append(headingGroup,arrow);
    const excerpt=document.createElement('p');excerpt.className='brand-excerpt';excerpt.dataset.brand=id;const read=document.createElement('button');read.type='button';read.setAttribute('aria-haspopup','dialog');read.setAttribute('aria-controls','brand-dialog');read.className='card-read';read.dataset.t='readProfile';card.append(picture,info,excerpt,read);
+   if(company.website){const visit=document.createElement('a');visit.className='card-visit';visit.href=company.website;visit.target='_blank';visit.rel='noopener noreferrer';visit.dataset.t='visitSite';card.append(visit);}
    read.addEventListener('click',()=>{const dialog=document.querySelector('#brand-dialog');dialog.dataset.companyId=id;renderBrandProfile(id);dialog.showModal();});grid.append(card);
   });
   if(!records().length){const empty=document.createElement('p');empty.dataset.t='emptyCompanies';grid.append(empty);}

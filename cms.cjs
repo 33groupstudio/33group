@@ -13,7 +13,7 @@ const staticLogos=new Set(Object.values(originalLogos).map(file=>'/assets/'+file
 function normalizeContent(data){
  const migrated=JSON.parse(JSON.stringify(data));migrated.schemaVersion=2;
  for(const lang of langs)migrated.group[lang].readProfile??=defaults.group[lang].readProfile;
- Object.entries(migrated.brands).forEach(([id,b],index)=>{b.name??=id;b.logo??=b.photos?.[0]|| (originalLogos[id]?'/assets/'+originalLogos[id]:'');b.order??=(index+1)*10;b.visible??=true;b.photos??=[];});
+ Object.entries(migrated.brands).forEach(([id,b],index)=>{b.name??=id;b.logo??=b.photos?.[0]|| (originalLogos[id]?'/assets/'+originalLogos[id]:'');b.order??=(index+1)*10;b.visible??=true;b.photos??=[];b.website??='';});
  return migrated;
 }
 const digest=value=>crypto.createHash('sha256').update(value).digest('hex');
@@ -39,6 +39,14 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
  function throttle(req){const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',').pop().trim();const now=Date.now();for(const [key,value]of attempts)if(value.until<now)attempts.delete(key);for(const key of ['global',ip]){const item=attempts.get(key)||{count:0,until:now+15*60000};if(item.count>=(key==='global'?60:10))throw fail(429,'尝试次数过多，请 15 分钟后再试。');item.count++;attempts.set(key,item);}}
  async function read(req,max){const declared=Number(req.headers['content-length']);if(declared>max)throw fail(413,'内容过大。照片请小于 4 MB。');const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>max)throw fail(413,'内容过大。照片请小于 4 MB。');chunks.push(chunk);}return Buffer.concat(chunks);}
  async function json(req){if(!String(req.headers['content-type']).startsWith('application/json'))throw fail(415,'请使用 JSON 资料格式。');try{return JSON.parse((await read(req,4*1024*1024)).toString('utf8'));}catch(e){if(e.status)throw e;throw fail(400,'资料格式错误。');}}
+ function link(value,name){
+  const message=name+' 的公司网站需以 http:// 或 https:// 开头，且不超过 500 个字符。';
+  if(typeof value!=='string'||value.length>500)throw fail(400,message);
+  const address=value.trim();if(!address)return '';
+  if(!/^https?:\/\//i.test(address)||/\s/.test(address))throw fail(400,message);
+  try{new URL(address);}catch{throw fail(400,message);}
+  return address;
+ }
  function valid(data){
   if(!data||data.version!==1||data.schemaVersion!==2||!Number.isSafeInteger(data.revision)||!data.group||!data.brands||Array.isArray(data.brands))throw fail(400,'后台资料格式已更新，请先导出未保存内容，再刷新后台。');
   const ids=Object.keys(data.brands);if(ids.length>100)throw fail(400,'最多可管理 100 间公司。');
@@ -53,7 +61,7 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
    if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||['__proto__','constructor','prototype','group'].includes(id))throw fail(400,'公司标识无效。');
    const b=data.brands[id];if(!b||typeof b.visible!=='boolean'||!Number.isInteger(b.order)||b.order<0||b.order>10000)throw fail(400,'请检查公司显示状态及排序，或刷新后台。');
    const name=text(b.name,80);if(names.has(name.toLocaleLowerCase()))throw fail(400,'公司名称不能重复。');names.add(name.toLocaleLowerCase());
-   const entry={name,visible:b.visible,order:b.order,logo:b.logo?image(b.logo,true):'',photos:[]};
+   const entry={name,visible:b.visible,order:b.order,logo:b.logo?image(b.logo,true):'',photos:[],website:link(b.website??content().brands[id]?.website??'',name)};
    if(entry.visible&&!entry.logo)throw fail(400,name+' 尚未上传 Logo；请先上传或暂时隐藏。');
    for(const lang of langs){if(!entry.visible&&b[lang]==='')entry[lang]='';else{try{entry[lang]=text(b[lang],10000);}catch{throw fail(400,name+' 的三种语言介绍需填写完整；未准备好可先隐藏。');}}}
    if(!Array.isArray(b.photos)||b.photos.length>12)throw fail(400,'每间公司最多保留 12 张照片。');entry.photos=b.photos.map(photo=>image(photo));out.brands[id]=entry;
