@@ -1,7 +1,7 @@
 (() => {
  const $=selector=>document.querySelector(selector);
  const languages={ms:'Bahasa Melayu · 马来文',en:'English · 英文',zh:'华文 · 中文'};
- const fields={heroTitle:'首页大标题',heroDescription:'首页简介',aboutTitle:'集团介绍标题',aboutCopy:'集团介绍内容',visionTitle:'愿景标题',visionCopy:'愿景内容',tagline:'页脚标语'};
+ const fields={readProfile:'品牌介绍按钮文字（所有公司）',heroTitle:'首页大标题',heroDescription:'首页简介',aboutTitle:'集团介绍标题',aboutCopy:'集团介绍内容',visionTitle:'愿景标题',visionCopy:'愿景内容',tagline:'页脚标语'};
  let csrf='',draft=null,active='group',dirty=false,busy=false,needsSetup=false;
  let savedCompanyNames={},deletionConfirmations={},pendingDeleted={};
  function clearDeletions(){savedCompanyNames=Object.fromEntries(Object.entries(draft.brands).map(([id,b])=>[id,b.name]));deletionConfirmations={};pendingDeleted={};$('#undo-delete').hidden=true;}
@@ -22,7 +22,7 @@
  function render(){
   const container=$('#fields');container.replaceChildren();$('#photo-section').hidden=active==='group';$('#company-settings').hidden=active==='group';
   if(active!=='group'){const b=draft.brands[active];$('#company-name').value=b.name;$('#company-order').value=b.order;$('#company-visible').checked=b.visible;renderLogo();}
-  for(const [lang,title]of Object.entries(languages)){const column=document.createElement('section');const heading=document.createElement('h2');heading.className='language-heading';heading.textContent=title;column.append(heading);for(const [key,labelText]of Object.entries(active==='group'?fields:{description:'公司介绍'})){const label=document.createElement('label'),input=document.createElement('textarea');input.id='field-'+lang+'-'+key;label.htmlFor=input.id;label.textContent=labelText;input.dataset.lang=lang;input.dataset.key=key;input.maxLength=10000;input.rows=active==='group'?4:12;input.value=active==='group'?draft.group[lang][key]:draft.brands[active][lang];input.addEventListener('input',mark);column.append(label,input);}container.append(column);}renderPhotos();
+  for(const [lang,title]of Object.entries(languages)){const column=document.createElement('section');const heading=document.createElement('h2');heading.className='language-heading';heading.textContent=title;column.append(heading);for(const [key,labelText]of Object.entries(active==='group'?fields:{description:'公司介绍'})){const label=document.createElement('label'),input=document.createElement('textarea');input.id='field-'+lang+'-'+key;label.htmlFor=input.id;label.textContent=labelText;input.dataset.lang=lang;input.dataset.key=key;input.maxLength=key==='readProfile'?80:10000;input.rows=key==='readProfile'?2:active==='group'?4:12;input.value=active==='group'?draft.group[lang][key]:draft.brands[active][lang];input.addEventListener('input',mark);column.append(label,input);}container.append(column);}renderPhotos();
  }
  function saveTime(){$('#save-time').textContent=draft.updatedAt?'上次保存：'+new Date(draft.updatedAt).toLocaleString()+' · 版本 '+draft.revision:'尚未修改 · 默认网站资料';}
  async function load(){draft=await api('/api/admin/content');if(draft.schemaVersion!==2)throw Error('后台正在更新，请稍后刷新再试。');clearDeletions();dirty=false;active='group';updateOptions();$('#auth').hidden=true;$('#workspace').hidden=false;saveTime();render();status('已登录。可新增公司、上传图片、修改资料、排序、隐藏或删除公司。');}

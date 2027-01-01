@@ -12,6 +12,7 @@ const originalLogos={OREN33:'oren.jpeg',REDONE55:'redone.webp',TOPCITY26:'topcit
 const staticLogos=new Set(Object.values(originalLogos).map(file=>'/assets/'+file));
 function normalizeContent(data){
  const migrated=JSON.parse(JSON.stringify(data));migrated.schemaVersion=2;
+ for(const lang of langs)migrated.group[lang].readProfile??=defaults.group[lang].readProfile;
  Object.entries(migrated.brands).forEach(([id,b],index)=>{b.name??=id;b.logo??=b.photos?.[0]|| (originalLogos[id]?'/assets/'+originalLogos[id]:'');b.order??=(index+1)*10;b.visible??=true;b.photos??=[];});
  return migrated;
 }
@@ -44,7 +45,8 @@ function createCMS({dataDir,setupToken='',secureCookies=true,publicOrigin=''}){
   for(const [id,company]of Object.entries(content().brands))if(!Object.hasOwn(data.brands,id)&&data.deletionConfirmations?.[id]!==company.name)throw fail(409,'删除公司需要单独确认，请使用「删除公司」按钮。');
   const out={version:1,schemaVersion:2,revision:data.revision,updatedAt:null,group:{},brands:{}};
   const text=(value,max)=>{if(typeof value!=='string'||!value.trim()||value.length>max)throw fail(400,'请填写所有语言，且不要超过字数限制。');return value.trim();};
-  for(const lang of langs){out.group[lang]={};for(const key of groupFields)out.group[lang][key]=text(data.group[lang]?.[key],10000);}
+  const savedGroup=content().group;
+  for(const lang of langs){out.group[lang]={};for(const key of groupFields){const value=data.group[lang]?.[key]??(key==='readProfile'?savedGroup[lang][key]:undefined);try{out.group[lang][key]=text(value,key==='readProfile'?80:10000);}catch{if(key==='readProfile')throw fail(400,'品牌按钮文字不可留空，每种语言最多 80 个字符。');throw fail(400,'请填写完整的三语集团资料。');}}}
   const names=new Set();
   function image(value,allowStatic=false){if(allowStatic&&staticLogos.has(value))return value;if(typeof value!=='string'||!/^\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(value)||!fs.existsSync(path.join(dataDir,value.slice(1))))throw fail(400,'图片不存在，请重新上传。');return value;}
   for(const id of ids){
