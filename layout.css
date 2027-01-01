@@ -25,6 +25,8 @@ html[lang='zh-Hans'] h2{line-height:1.4}
 .card-read{overflow-wrap:anywhere;text-align:center;line-height:1.4}
 .card-read{text-decoration:none}
 
+.brand-visit{display:flex;justify-content:center;align-items:center;gap:12px;min-height:48px;margin-top:24px;border-radius:10px;background:var(--accent);color:#191710;font-size:14px;font-weight:700;text-decoration:none}.brand-visit::after{content:'\2197'}.brand-visit:hover{background:#ffbb7d}
+
 /* Visual refresh */
 .header{height:80px}
 .header nav{font-size:14px}

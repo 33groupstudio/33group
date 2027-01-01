@@ -5,6 +5,7 @@
  const escape=value=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\n/g,'<br>');
  const originalLanguage=setLanguage,originalProfile=renderBrandProfile;
  copy.ms.emptyCompanies='Maklumat jenama akan dikemas kini.';copy.en.emptyCompanies='Brand information will be updated here.';copy.zh.emptyCompanies='公司资料将陆续更新。';
+ copy.ms.visitWebsite='JOIN NOW';copy.en.visitWebsite='JOIN NOW';copy.zh.visitWebsite='JOIN NOW';
  function records(){return Object.entries(latest?.brands||{}).filter(([,b])=>b.visible!==false).sort(([a,x],[b,y])=>x.order-y.order||a.localeCompare(b));}
  function countLabels(){if(!latest)return;const count=records().length;for(const lang of ['ms','en','zh']){
   copy[lang].seven={ms:`${count} JENAMA · 1 KUMPULAN`,en:`${count} BRANDS · 1 GROUP`,zh:`${count} 个品牌 · 一个集团`}[lang];
@@ -17,6 +18,8 @@
   const dialog=document.querySelector('#brand-dialog');if(!latest.brands[id])id=dialog.dataset.companyId;
   const company=latest.brands[id];if(!company)return;
   originalProfile(id);document.querySelector('#dialog-title').textContent=company.name;document.querySelector('#dialog-image').src=company.logo;document.querySelector('#dialog-image').alt=company.name;
+  document.querySelector('#brand-visit')?.remove();
+  if(company.website){const visit=document.createElement('a');visit.id='brand-visit';visit.className='brand-visit';visit.href=company.website;visit.target='_blank';visit.rel='noopener noreferrer';visit.dataset.t='visitWebsite';visit.textContent=copy[document.querySelector('#language').value].visitWebsite;dialog.append(visit);}
   document.querySelector('#brand-gallery')?.remove();const photos=company.photos.filter(url=>url!==company.logo);
   if(photos.length){const gallery=document.createElement('div');gallery.id='brand-gallery';gallery.className='brand-gallery';for(const url of photos){const image=document.createElement('img');image.src=url;image.alt=company.name;image.loading='lazy';gallery.append(image);}dialog.append(gallery);}
  };
@@ -27,8 +30,8 @@
    const card=document.createElement('article');card.className='brand-card';card.dataset.name=id;
    const picture=document.createElement('div');picture.className='brand-image';picture.style.setProperty('--brand-bg','#29271f');const image=document.createElement('img');image.src=company.logo;image.alt=company.name;image.loading='lazy';picture.append(image);
    const info=document.createElement('div');info.className='brand-info';const headingGroup=document.createElement('div');const small=document.createElement('small');const profile=document.createElement('span');profile.dataset.t='brandProfile';small.append(profile,document.createTextNode(' / '+String(index+1).padStart(2,'0')));const heading=document.createElement('h3');heading.textContent=company.name;headingGroup.append(small,heading);const arrow=document.createElement('span');arrow.className='arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';info.append(headingGroup,arrow);
-   const excerpt=document.createElement('p');excerpt.className='brand-excerpt';excerpt.dataset.brand=id;const read=document.createElement(company.website?'a':'button');if(company.website){read.href=company.website;read.target='_blank';read.rel='noopener noreferrer';}else{read.type='button';read.setAttribute('aria-haspopup','dialog');read.setAttribute('aria-controls','brand-dialog');}read.className='card-read';read.dataset.t='readProfile';card.append(picture,info,excerpt,read);
-   if(!company.website)read.addEventListener('click',()=>{const dialog=document.querySelector('#brand-dialog');dialog.dataset.companyId=id;renderBrandProfile(id);dialog.showModal();});grid.append(card);
+   const excerpt=document.createElement('p');excerpt.className='brand-excerpt';excerpt.dataset.brand=id;const read=document.createElement('button');read.type='button';read.setAttribute('aria-haspopup','dialog');read.setAttribute('aria-controls','brand-dialog');read.className='card-read';read.dataset.t='readProfile';card.append(picture,info,excerpt,read);
+   read.addEventListener('click',()=>{const dialog=document.querySelector('#brand-dialog');dialog.dataset.companyId=id;renderBrandProfile(id);dialog.showModal();});grid.append(card);
   });
   if(!records().length){const empty=document.createElement('p');empty.dataset.t='emptyCompanies';grid.append(empty);}
   const note=document.createElement('div');note.className='collection-note';const number=document.createElement('span');number.className='note-number';const text=document.createElement('p');text.dataset.t='collection';note.append(number,text);grid.append(note);
