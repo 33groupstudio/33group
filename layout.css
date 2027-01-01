@@ -24,3 +24,35 @@ html[lang='zh-Hans'] h2{line-height:1.4}
 .brand-card{cursor:default}.card-read{display:flex;justify-content:center;align-items:center;gap:12px;min-height:46px;border:1px solid #ffad66;border-radius:6px;background:var(--accent);color:#191710;padding:12px 16px;font:inherit;font-size:13px;font-weight:700;letter-spacing:0;cursor:pointer;transition:background .2s,transform .2s}.card-read::after{content:'→';font-size:18px;line-height:1}.card-read:hover{background:#ffbb7d}.card-read:active{transform:translateY(1px)}@media(max-width:600px){.card-read{font-size:11px;min-height:44px;padding:11px 8px}}
 .card-read{overflow-wrap:anywhere;text-align:center;line-height:1.4}
 .card-read{text-decoration:none}
+
+/* Visual refresh */
+.header{height:80px}
+.header nav{font-size:14px}
+.hero{min-height:560px;grid-template-columns:1.05fr 1fr;background:radial-gradient(ellipse at 78% 45%,#7a451f40,transparent 60%)}
+.hero-content{padding-top:64px;align-self:center}
+.hero h1{margin:18px 0 22px;letter-spacing:-2px}
+.hero-description{font-size:17px;max-width:440px;color:#c4c5ba}
+.button{border-radius:8px;font-size:15px;padding:16px 26px;gap:24px}
+.hero-art{background:none}
+.art-number,.orbit,.art-cross,.art-label{display:none}
+.logo-plaque{transform:none;border-radius:24px;padding:28px 20px;max-width:440px;box-shadow:0 30px 80px #0009,0 0 0 8px #ffffff12}
+.brand-strip{justify-content:center;flex-wrap:wrap;gap:14px 44px;color:#8f9086;padding-block:22px}
+.section-heading>p{font-size:15px}
+.brand-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.brand-card{padding:0;border-radius:16px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
+.brand-card:hover{transform:translateY(-6px);box-shadow:0 22px 45px #0008}
+.brand-image{aspect-ratio:1;border-radius:0}
+.brand-image img,.brand-card[data-name] img{width:78%;height:78%;border-radius:18px;filter:drop-shadow(0 14px 22px #0007)}
+.brand-info{padding:18px 18px 8px}
+.brand-info small,.brand-info .arrow{display:none}
+.brand-info h3{font-size:20px;letter-spacing:.3px}
+.brand-excerpt{font-size:13px;line-height:1.7;margin:0 18px 18px;-webkit-line-clamp:2}
+.card-read{width:calc(100% - 32px);margin:auto 16px 16px;border-radius:10px;font-size:14px}
+.collection-note{grid-column:auto;flex-direction:column;align-items:flex-start;justify-content:center;border-radius:16px;padding:28px}
+.collection-note .note-number{font-size:72px}
+.collection-note p{font-size:18px;margin:18px 0 0}
+.facts strong{color:var(--accent)}
+.vision{border-radius:18px}
+@media(max-width:1100px){.brand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.collection-note{grid-column:span 2}}
+@media(max-width:900px){.brand-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.collection-note{grid-column:auto}}
+@media(max-width:600px){.header{height:auto}.hero{grid-template-columns:1fr;min-height:0}.hero-content{padding-top:30px}.hero h1{margin-top:8px}.hero-description{font-size:15px}.hero-art{height:260px}.logo-plaque{max-width:270px;padding:18px 12px;border-radius:18px}.brand-strip{display:none}.brand-grid{gap:12px}.brand-card{padding:0;border-radius:12px}.brand-info{padding:12px 10px 10px}.brand-info h3{font-size:15px}.brand-excerpt{display:none}.card-read{width:calc(100% - 16px);margin:auto 8px 8px;font-size:12px;gap:6px}.collection-note{padding:16px}.collection-note .note-number{font-size:48px}.collection-note p{font-size:14px}}
