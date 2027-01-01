@@ -58,3 +58,26 @@ html[lang='zh-Hans'] h2{line-height:1.4}
 @media(max-width:1100px){.brand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.collection-note{grid-column:span 2}}
 @media(max-width:900px){.brand-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.collection-note{grid-column:auto}}
 @media(max-width:600px){.header{height:auto}.hero{grid-template-columns:1fr;min-height:0}.hero-content{padding-top:30px}.hero h1{margin-top:8px}.hero-description{font-size:15px}.hero-art{height:260px}.logo-plaque{max-width:270px;padding:18px 12px;border-radius:18px}.brand-strip{display:none}.brand-grid{gap:12px}.brand-card{padding:0;border-radius:12px}.brand-info{padding:12px 10px 10px}.brand-info h3{font-size:15px}.brand-excerpt{display:none}.card-read{width:calc(100% - 16px);margin:auto 8px 8px;font-size:12px;gap:6px}.collection-note{padding:16px}.collection-note .note-number{font-size:48px}.collection-note p{font-size:14px}}
+
+/* White theme */
+:root[data-theme='light']{color-scheme:light;--bg:#fff;--surface:#fff;--text:#1c1c19;--muted:#5f6058;--accent:#ff9b43;--line:#e6e4dd}
+:root[data-theme='light'] .header{background:#fffffff5}
+:root[data-theme='light'] .header nav,:root[data-theme='light'] .brand-strip{color:#4a4b44}
+:root[data-theme='light'] .language{border-color:#d5d3ca}
+:root[data-theme='light'] .hero{background:radial-gradient(ellipse at 78% 45%,#ffb46e33,transparent 60%)}
+:root[data-theme='light'] .hero-description{color:#55564e}
+:root[data-theme='light'] h1 em,:root[data-theme='light'] .eyebrow,:root[data-theme='light'] .facts strong,:root[data-theme='light'] .header nav a:hover,:root[data-theme='light'] .collection-note .note-number,:root[data-theme='light'] .wordmark>span{color:#c25e06}
+:root[data-theme='light'] .line{background:#c9c7bd}
+:root[data-theme='light'] .logo-plaque{box-shadow:0 24px 60px #3b2a1522,0 0 0 1px var(--line)}
+:root[data-theme='light'] .brand-card{box-shadow:0 6px 20px #1c1c190f}
+:root[data-theme='light'] .brand-card:hover{box-shadow:0 18px 38px #1c1c1921}
+:root[data-theme='light'] .brand-card .brand-image{background:#f6f4ef!important}
+:root[data-theme='light'] .brand-image img,:root[data-theme='light'] .brand-card[data-name] img{filter:drop-shadow(0 10px 16px #0003)}
+:root[data-theme='light'] .collection-note{background:#fff6ec}
+:root[data-theme='light'] .collection-note p{color:#4a4b44}
+:root[data-theme='light'] .vision{background:#f5efe3}
+:root[data-theme='light'] dialog{border-color:var(--line);box-shadow:0 30px 80px #0004}
+:root[data-theme='light'] dialog::backdrop{background:#1c1c1980}
+.header-tools{display:flex;align-items:center;gap:10px}
+.theme-toggle{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--text);font-size:17px;line-height:1;cursor:pointer}
+@media(max-width:600px){.theme-toggle{width:32px;height:32px;font-size:15px}}

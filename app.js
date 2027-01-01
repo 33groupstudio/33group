@@ -16,3 +16,11 @@ function renderBrandProfile(name){
   const lang=document.querySelector('#language').value;
   if(brandProfiles[name])document.querySelector('[data-t="detailCopy"]').textContent=brandProfiles[name][lang];
 }
+(() => {
+ const button=document.querySelector('#theme-toggle'),meta=document.querySelector('meta[name="theme-color"]');
+ if(!button)return;
+ const apply=theme=>{document.documentElement.dataset.theme=theme;meta.content=theme==='dark'?'#101110':'#ffffff';button.textContent=theme==='dark'?'\u2600':'\u263E';button.setAttribute('aria-label',theme==='dark'?'Light mode':'Dark mode');button.title=button.getAttribute('aria-label');};
+ let saved='light';try{saved=localStorage.getItem('theme')==='dark'?'dark':'light';}catch{}
+ apply(saved);
+ button.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';apply(next);try{localStorage.setItem('theme',next);}catch{}});
+})();
